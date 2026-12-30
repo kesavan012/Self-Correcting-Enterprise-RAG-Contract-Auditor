@@ -167,7 +167,12 @@ class CorrectiveRAG:
         base_url: str | None = None,
     ) -> None:
         self.index = index
-        self.client = OpenAI(api_key=api_key, base_url=base_url or None)
+        self.client = OpenAI(
+            api_key=api_key,
+            base_url=base_url or None,
+            timeout=60,
+            max_retries=2,
+        )
         self.model = model
         self.input_cost_per_1k = float(os.getenv("INPUT_COST_PER_1K", "0"))
         self.output_cost_per_1k = float(os.getenv("OUTPUT_COST_PER_1K", "0"))

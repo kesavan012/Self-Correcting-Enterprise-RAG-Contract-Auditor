@@ -3,4 +3,5 @@
 __pycache__/
 *.py[cod]
 .env
+.venv311/
 .streamlit/secrets.toml

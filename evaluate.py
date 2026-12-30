@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(
         description="Evaluate RAG answer/context records with Ragas."
     )
@@ -29,11 +33,36 @@ def main() -> None:
     from datasets import Dataset
     from ragas import evaluate
     from ragas.metrics import answer_relevancy, context_precision, faithfulness
+    from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
+    judge_model = os.getenv("OPENAI_MODEL", "gemini-3.5-flash-lite")
+    embedding_model = os.getenv("RAGAS_EMBEDDING_MODEL", "gemini-embedding-001")
+    if not api_key:
+        parser.error("OPENAI_API_KEY is required for Ragas evaluation.")
+
+    llm = ChatOpenAI(
+        model=judge_model,
+        api_key=api_key,
+        base_url=base_url,
+        temperature=0,
+        timeout=60,
+        max_retries=2,
+    )
+    embeddings = OpenAIEmbeddings(
+        model=embedding_model,
+        api_key=api_key,
+        base_url=base_url,
+    )
 
     dataset = Dataset.from_list(rows)
     result = evaluate(
         dataset,
         metrics=[faithfulness, answer_relevancy, context_precision],
+        llm=llm,
+        embeddings=embeddings,
+        batch_size=1,
     )
     print(result)
 

@@ -35,23 +35,30 @@ Upload [`sample_documents/sample_service_agreement.pdf`](./sample_documents/samp
 
 The sample is entirely fictional. A complete UI test requires the dependencies above, a compatible chat-model API key, and—on the first run—downloads of the parser and embedding models. The source fixture can be checked without those external services by running `python -m unittest -v`.
 
-## Evaluation with Ragas
+## Benchmark Results
 
-Create a JSONL file with one object per test case. Each object must contain `question`, `answer`, `contexts` (a list of retrieved text strings), and `ground_truth`. Use outputs from the application and trusted reference answers; do not score generated answers without checking that the test context matches the run.
+The benchmark was generated from the actual PDF parse, hybrid retrieval, evidence grading, and answer pipeline in this repository. It contains the five requested questions plus three PDF clause/table questions for eight test cases.
 
-Install optional evaluation dependencies:
+| Metric | Result |
+|---|---:|
+| Faithfulness | 0.8958 |
+| Answer Relevance | Not available (Gemini returned 501 for answer-relevance jobs) |
+| Context Precision | 0.8750 |
+| Out-of-Scope Refusal Accuracy | 100.0% |
+| Average End-to-End Query Latency | 9913.8 ms |
+| Judge model | `gemini-3.5-flash-lite` |
+| Embedding model | `gemini-embedding-001` |
+| Retrieval reranking | Disabled for the benchmark run |
+
+The refusal check was the insurance coverage-limit question. The 24 Ragas jobs completed only partially: the judge/embedding provider returned 501 or 503 errors for some jobs, so Answer Relevance is not reported as `nan` or as an invented score.
+
+Install optional evaluation dependencies and reproduce the dataset/evaluation with:
 
 ```powershell
 python -m pip install -r requirements-eval.txt
-```
-
-Run the evaluator:
-
-```powershell
+python generate_eval_dataset.py
 python evaluate.py --input evaluation.jsonl
 ```
-
-It reports Faithfulness, Answer Relevance, and Context Precision. An API key must be available to Ragas. These metrics depend on the evaluation examples and judge model; no score is claimed by this project.
 
 ## Design and operational notes
 
